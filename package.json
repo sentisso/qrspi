@@ -6,6 +6,7 @@
 	"private": true,
 	"keywords": ["pi-package"],
 	"pi": {
+		"extensions": ["./extensions"],
 		"skills": ["./skills"],
 		"subagents": {
 			"agents": ["./agents"]

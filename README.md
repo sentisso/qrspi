@@ -52,6 +52,8 @@ Each phase ends with the command for the next one. Run it in a new session:
 
 The flows, the next-step table and the document layout are in [workflow.md](skills/rpi/references/workflow.md).
 
+In pi, `/rpi` with no arguments opens a picker: choose a task (newest first, or `+ New task`), then a step (the suggested next steps are listed first), then type an optional note. Type to filter a list by prefix; when nothing matches, Enter uses the typed text as is. Shift+Tab goes back a step. Enter on the note sends `/skill:rpi <step> <task> <note>`. `/rpi <args>` runs `/skill:rpi <args>` directly.
+
 ## Re-porting
 
 In case the upstream introduced new changes and you want to migrate them here: [DELTA.md](DELTA.md) lists every change from upstream and the commands that reapply them to a new upstream commit. Make sure to follow that.
