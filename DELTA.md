@@ -382,3 +382,17 @@ This check prints nothing when the change is complete:
 grep -q '"subagents"' package.json || echo "package.json: no pi.subagents"
 for t in 'appears unsubstituted' '/skill:rpi' 'no `rpi:` namespace'; do grep -qF "$t" skills/rpi/SKILL.md || echo "SKILL.md: missing $t"; done
 ```
+
+### M14. Post the change outline as a PR comment (manual)
+
+The saved description keeps the whole template. Only publishing splits it:
+
+- `describe-pr` step 5: "Set the PR description from `{output-path}`" becomes "Set the PR description from `{output-path}` without the **Change outline** section." It gains "Post the **Change outline** section, heading included, as a PR comment. If an earlier run already posted one, update that comment instead." "Confirm the update succeeded" becomes "Confirm both updates succeeded."
+- `describe_pr_final_answer.md`: "The PR description has been updated at [pr_url]." gains ", with the change outline in [a PR comment]({comment_url})".
+
+This check prints nothing when the change is complete:
+
+```bash
+grep -q 'without the \*\*Change outline\*\* section' skills/rpi/references/describe-pr/process.md || echo "process.md: description not split"
+grep -qF '{comment_url}' skills/rpi/references/describe-pr/references/describe_pr_final_answer.md || echo "final answer: no comment link"
+```

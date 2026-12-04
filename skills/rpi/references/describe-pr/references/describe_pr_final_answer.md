@@ -19,7 +19,7 @@
 
 ### Next Steps
 
-The PR description has been updated at [pr_url]. Waiting 5 minutes, then checking for merge conflicts and watching CI checks until they pass.
+The PR description has been updated at [pr_url], with the change outline in [a PR comment]({comment_url}). Waiting 5 minutes, then checking for merge conflicts and watching CI checks until they pass.
 
 ---
 

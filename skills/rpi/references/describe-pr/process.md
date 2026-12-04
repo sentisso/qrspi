@@ -42,8 +42,9 @@ Create or update the pull request for the current task with a concise descriptio
 
 5. Save and publish the description:
    - Use `.rpi/tasks/{task-slug}/pr-description.md` when the task directory exists; otherwise use `.rpi/tasks/pr-{number}/description.md`.
-   - Set the PR description from `{output-path}`.
-   - Confirm the update succeeded.
+   - Set the PR description from `{output-path}` without the **Change outline** section.
+   - Post the **Change outline** section, heading included, as a PR comment. If an earlier run already posted one, update that comment instead.
+   - Confirm both updates succeeded.
 
 6. Report completion:
    - Read `${CLAUDE_SKILL_DIR}/references/describe-pr/references/describe_pr_final_answer.md`.
