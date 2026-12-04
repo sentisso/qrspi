@@ -54,6 +54,10 @@ The flows, the next-step table and the document layout are in [workflow.md](skil
 
 In pi, `/rpi` with no arguments opens a picker: choose a task (newest first, or `+ New task`), then a step (the suggested next steps are listed first), then type an optional note. Type to filter a list by prefix; when nothing matches, Enter uses the typed text as is. Shift+Tab goes back a step. Enter on the note sends `/skill:rpi <step> <task> <note>`. `/rpi <args>` runs `/skill:rpi <args>` directly.
 
+## Development
+
+Run `pnpm install`, then `pnpm code:check` to run oxfmt and oxlint (with [@cloudflare/oxlint-config](https://github.com/cloudflare/oxlint-config)) on the TypeScript and JSON files. `pnpm code:fix` formats them and applies lint autofixes. Files in `skills/` and `agents/` come from upstream and are left unformatted.
+
 ## Re-porting
 
 In case the upstream introduced new changes and you want to migrate them here: [DELTA.md](DELTA.md) lists every change from upstream and the commands that reapply them to a new upstream commit. Make sure to follow that.
