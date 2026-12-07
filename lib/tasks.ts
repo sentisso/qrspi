@@ -28,6 +28,8 @@ export type Task = {
 	prDescribed: boolean
 	/** Latest mtime of the directory or any file in it, in ms. */
 	mtime: number
+	/** First line of `ticket.md` or `task.md` without the heading marks; set by `scanTasks`. */
+	title?: string
 }
 
 /** File-name prefix of each document kind, longest first so `research-questions-*` never counts as `research-*`. */
@@ -127,6 +129,12 @@ export function newestKind(task: Pick<Task, "docs">): Kind | undefined {
 		.sort(([, a], [, b]) => b.localeCompare(a))[0]?.[0]
 }
 
+/** First non-empty line of a ticket without leading `#` marks, or undefined for an empty ticket. */
+export function ticketTitle(text: string): string | undefined {
+	const line = text.split("\n").find((l) => l.trim())
+	return line?.replace(/^#+\s*/, "").trim() || undefined
+}
+
 /** Reads every task under `<root>/.rpi/tasks/`, most recently modified first; unreadable tasks are skipped. */
 export function scanTasks(root: string): Array<Task> {
 	const base = join(root, ".rpi", "tasks")
@@ -153,7 +161,14 @@ export function scanTasks(root: string): Array<Task> {
 			const docs = docKinds(files)
 			const read = (kind: Kind) =>
 				docs[kind] ? readFileSync(join(dir, docs[kind]), "utf8") : null
-			return [taskStatus(slug, files, read("structure-outline"), read("plan"), mtime)]
+			const ticket = ["ticket.md", "task.md"].find((f) => files.includes(f))
+			const title = ticket ? ticketTitle(readFileSync(join(dir, ticket), "utf8")) : undefined
+			return [
+				{
+					...taskStatus(slug, files, read("structure-outline"), read("plan"), mtime),
+					title,
+				},
+			]
 		} catch {
 			return []
 		}

@@ -5,7 +5,7 @@ import type { Focusable, TUI } from "@earendil-works/pi-tui"
 import { skillCommand } from "../../lib/steps.ts"
 import { scanTasks, taskStatus } from "../../lib/tasks.ts"
 import type { Task } from "../../lib/tasks.ts"
-import { filterPrefix, stepItems, taskSummary } from "./rows.ts"
+import { filterMatch, stepItems, taskDetails, taskSummary } from "./rows.ts"
 import type { StepItem } from "./rows.ts"
 
 /** Rows shown at once; the list scrolls around the cursor. */
@@ -22,7 +22,7 @@ class Picker implements Focusable {
 	private task?: Task
 	private isNew = false
 	private step?: string
-	/** Step row expanded with → ; any other key collapses it. */
+	/** Task or step row expanded with → ; any other key collapses it. */
 	private expanded?: string
 	private readonly query = new Input({ prompt: "" })
 	private readonly note = new Input({ prompt: "" })
@@ -67,7 +67,7 @@ class Picker implements Focusable {
 		if (this.stage === "task") {
 			return [
 				{ value: NEW_TASK },
-				...filterPrefix(
+				...filterMatch(
 					this.tasks.map((t) => ({ value: t.slug, item: t })),
 					q,
 				),
@@ -77,7 +77,7 @@ class Picker implements Focusable {
 			return []
 		}
 		const items = stepItems(this.task)
-		return filterPrefix(items, q).map((s) => ({ value: s.value, item: s }))
+		return filterMatch(items, q).map((s) => ({ value: s.value, item: s }))
 	}
 
 	/** True when the typed query matches nothing, so Enter takes it as a custom value. */
@@ -160,8 +160,8 @@ class Picker implements Focusable {
 	handleInput(data: string): void {
 		const input = this.stage === "note" ? this.note : this.query
 		const hovered =
-			this.stage === "step" && !this.custom() ? this.rows()[this.cursor] : undefined
-		this.expanded = matchesKey(data, Key.right) ? hovered?.value : undefined
+			this.stage !== "note" && !this.custom() ? this.rows()[this.cursor] : undefined
+		this.expanded = matchesKey(data, Key.right) && hovered?.item ? hovered.value : undefined
 		if (this.expanded) {
 			return this.tui.requestRender()
 		}
@@ -205,7 +205,9 @@ class Picker implements Focusable {
 		const hovered =
 			this.stage === "note"
 				? undefined
-				: this.query.getValue() || this.rows()[this.cursor]?.value
+				: this.custom()
+					? this.query.getValue().trim()
+					: this.rows()[this.cursor]?.value
 		if (this.stage === "task" && hovered === NEW_TASK) {
 			return `/rpi ${t.bold(t.fg("accent", "<description>"))}`
 		}
@@ -236,20 +238,31 @@ class Picker implements Focusable {
 
 		if (this.stage !== "note") {
 			const rows = this.rows()
-			const q = this.query.getValue().length
+			const q = this.query.getValue().toLowerCase()
 			const start = Math.max(
 				0,
 				Math.min(this.cursor - Math.floor(MAX_ROWS / 2), rows.length - MAX_ROWS),
 			)
+			let section: string | undefined
 			for (const [i, row] of rows.slice(start, start + MAX_ROWS).entries()) {
+				if (row.item && "section" in row.item && row.item.section !== section) {
+					section = row.item.section
+					lines.push(
+						`  ${t.fg(section === "suggested next" ? "warning" : "dim", t.bold(section))}`,
+					)
+				}
 				const selected = start + i === this.cursor && !this.custom()
 				const pointer = selected ? t.fg("accent", "❯ ") : "  "
-				const name = row.item
-					? t.bold(t.fg("accent", row.value.slice(0, q))) + row.value.slice(q)
-					: t.fg("accent", row.value)
+				const at = row.item ? row.value.toLowerCase().indexOf(q) : -1
+				const name =
+					at >= 0
+						? row.value.slice(0, at) +
+							t.bold(t.fg("accent", row.value.slice(at, at + q.length))) +
+							row.value.slice(at + q.length)
+						: t.fg("accent", row.value)
 				lines.push(pointer + (selected ? t.bold(name) : name) + this.detail(row.item))
-				if (selected && row.item && "hint" in row.item && row.value === this.expanded) {
-					lines.push(t.fg("dim", `    ${row.item.hint}`))
+				if (selected && row.item && row.value === this.expanded) {
+					lines.push(...this.expansion(row.item).map((line) => `    ${line}`))
 				}
 			}
 			if (this.custom()) {
@@ -270,6 +283,20 @@ class Picker implements Focusable {
 		return lines.map((line) => truncateToWidth(line, width))
 	}
 
+	/** Lines under an expanded row: a task's ticket title and `taskDetails`, or a step's description and reason. */
+	private expansion(item: Task | StepItem): Array<string> {
+		const t = this.theme
+		if ("slug" in item) {
+			const details = taskDetails(item)
+			const pad = Math.max(0, ...details.map(([label]) => label.length)) + 2
+			return [
+				...(item.title ? [t.bold(item.title)] : []),
+				...details.map(([label, value]) => t.fg("dim", label.padEnd(pad)) + value),
+			]
+		}
+		return [t.fg("dim", item.hint), ...(item.reason ? [t.fg("warning", item.reason)] : [])]
+	}
+
 	/** Trailing row detail: the task's last step, last edit and flow, or a step's tags and target document. */
 	private detail(item: Task | StepItem | undefined): string {
 		const t = this.theme
@@ -280,7 +307,6 @@ class Picker implements Focusable {
 			return `  ${t.fg("dim", taskSummary(item))}`
 		}
 		const tags = [
-			item.suggested ? t.fg("warning", "next") : "",
 			item.done ? t.fg("success", "✓") : "",
 			item.file ? t.fg("dim", item.file) : "",
 		]

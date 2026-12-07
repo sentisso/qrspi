@@ -155,7 +155,7 @@ export function completedSteps(task: Task): Array<string> {
 }
 
 /** Flow a step implies on its own: design discussion is `rpi`, PRD and TDD are `prd`. */
-function stepFlow(step: string): Flow | undefined {
+export function stepFlow(step: string): Flow | undefined {
 	if (/-design-discussion$/.test(step)) {
 		return "rpi"
 	}

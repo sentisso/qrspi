@@ -1,9 +1,17 @@
 // Run: node scripts/rpi-picker.check.ts
 import assert from "node:assert/strict"
-import { filterPrefix, stepItems, taskSummary, timeAgo } from "../extensions/rpi-picker/rows.ts"
+import {
+	filterMatch,
+	nextReason,
+	taskDetails,
+	SECTIONS,
+	stepItems,
+	taskSummary,
+	timeAgo,
+} from "../extensions/rpi-picker/rows.ts"
 import type { StepItem } from "../extensions/rpi-picker/rows.ts"
 import { STEPS } from "../lib/steps.ts"
-import { taskStatus } from "../lib/tasks.ts"
+import { taskStatus, ticketTitle } from "../lib/tasks.ts"
 
 const S = "ENG-1-x"
 const planned = [
@@ -13,7 +21,7 @@ const planned = [
 	"04-structure-outline-a.md",
 ]
 
-// Step items: next steps first, then creates before iterates, no duplicates, document tags.
+// Step items: next, workflow, iterate, then the other flow's steps; no duplicates, document tags.
 const items = stepItems(taskStatus(S, planned, null))
 const row = (rows: Array<StepItem>, value: string) => {
 	const found = rows.find((i) => i.value === value)
@@ -25,7 +33,29 @@ assert.deepEqual(
 	items.slice(0, 4).map((i) => i.value),
 	["create-plan", "setup-worktree", "implement-outline", "create-research-questions"],
 )
-assert.ok(items.slice(0, 3).every((i) => i.suggested) && !items[3].suggested)
+assert.ok(
+	items
+		.slice(0, 3)
+		.every(
+			(i) => i.section === "suggested next" && i.reason === "after create-structure-outline",
+		),
+)
+assert.deepEqual([items[3].section, items[3].reason], ["workflow", undefined])
+const sections = items.map((i) => SECTIONS.indexOf(i.section))
+assert.deepEqual(
+	sections,
+	[...sections].sort((a, b) => a - b),
+)
+assert.deepEqual(
+	items.filter((i) => i.section === "other flow").map((i) => i.value),
+	["create-prd", "create-tech-design", "iterate-prd", "iterate-tech-design"],
+)
+assert.equal(row(items, "iterate-implementation").section, "iterate")
+assert.ok(
+	!stepItems(taskStatus(S, ["01-research-questions-a.md"], null)).some(
+		(i) => i.section === "other flow",
+	),
+)
 assert.equal(
 	items[0].hint,
 	"Spell out the code-level changes for each outline phase before implementing.",
@@ -41,13 +71,49 @@ assert.equal(
 	"02-tdd-a.md",
 )
 
-// Prefix filtering, case-insensitive.
-assert.equal(filterPrefix(items, "ITER-").length, 0)
+// Substring filtering, case-insensitive, in list order.
+assert.equal(filterMatch(items, "ITER-").length, 0)
 assert.deepEqual(
-	filterPrefix(items, "Iterate-r").map((i) => i.value),
+	filterMatch(items, "Iterate-r").map((i) => i.value),
 	["iterate-research-questions", "iterate-research"],
 )
-assert.equal(filterPrefix(items, "").length, items.length)
+assert.deepEqual(
+	filterMatch(items, "plan").map((i) => i.value),
+	["create-plan", "implement-plan", "iterate-plan"],
+)
+assert.equal(filterMatch(items, "").length, items.length)
+
+// Next reason: the step suggestions follow, or the task's state.
+assert.equal(nextReason(taskStatus(S, [], null)), "the task has no documents yet")
+assert.equal(nextReason(taskStatus(S, ["ticket.md"], null)), "the task has only a ticket")
+assert.equal(
+	nextReason(taskStatus(S, planned, "## ✅ Phase 1: A\n## Phase 2: B\n")),
+	"resume, 1/2 phases done",
+)
+
+// Task details: documents in workflow order, progress on the implemented document, PR, other files.
+assert.deepEqual(
+	taskDetails(
+		taskStatus(
+			S,
+			["ticket.md", "notes.md", ...planned, "pr-description.md"],
+			"## ✅ Phase 1: A\n## Phase 2: B\n",
+		),
+	),
+	[
+		["research questions", "01-research-questions-a.md"],
+		["research", "02-research-a.md"],
+		["design discussion", "03-design-discussion-a.md"],
+		["outline", "04-structure-outline-a.md · 2/2 phases done"],
+		["PR", "pr-description.md"],
+		["other", "notes.md"],
+	],
+)
+assert.deepEqual(taskDetails(taskStatus(S, ["ticket.md"], null)), [])
+
+// Ticket title: first non-empty line without heading marks.
+assert.equal(ticketTitle("\n# ENG-1: Fix login\n\nbody"), "ENG-1: Fix login")
+assert.equal(ticketTitle("  \n"), undefined)
 
 // Task summary: last step (with progress while implementing), time since the last edit, flow.
 const min = 60_000

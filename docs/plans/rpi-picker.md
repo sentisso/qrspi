@@ -25,7 +25,7 @@ In pi you run the skill as `/skill:rpi <step> <task-slug> <note>`, so you need t
   - `impl`: implementation progress
   - `prDescribed`
   - `mtime`
-- **`scanTasks(root)`** returns tasks sorted newest first, by the latest mtime of the task directory or any file in it. It skips unreadable entries.
+- **`scanTasks(root)`** returns tasks sorted newest first, by the latest mtime of the task directory or any file in it. It skips unreadable entries. It also sets `title` from `ticket.md` or `task.md` (**`ticketTitle(text)`**: the first non-empty line without `#` marks).
 
 ## `lib/steps.ts`
 
@@ -38,11 +38,20 @@ In pi you run the skill as `/skill:rpi <step> <task-slug> <note>`, so you need t
 - **`skillCommand({ slug, step, note, flow })`**:
   - existing task: `/skill:rpi <step> <slug>[ flow: <flow>][ <note>]`. `flow:` is added only for `rpi`/`prd` and only for steps up to `iterate-structure-outline`. Design-discussion steps imply `rpi`, and PRD and TDD steps imply `prd`.
   - new task: `/skill:rpi <description>`
+- **`stepFlow(step)`**: the flow a step implies on its own, used by `skillCommand` and by the picker's `other flow` section.
 
 ## `extensions/rpi-picker/rows.ts`
 
-- **`stepItems(task)`**: the task's `nextSteps` first, marked `next`, then every other step in `STEPS` order. Each item carries a hint (the step description) and the document it acts on, and every step in `completedSteps` gets a ✓: `create-*` with an existing document, a fully implemented outline or plan, `describe-pr` once `pr-description.md` exists.
-- **`filterPrefix(items, query)`**: case-insensitive `startsWith`. The renderer highlights the first `query.length` characters (**iter**ate-outline).
+- **`stepItems(task)`**: every step, grouped into `SECTIONS`, in `STEPS` order within each section:
+  - `suggested next`: the task's `nextSteps`, in suggestion order, each with a `reason` (`nextReason`)
+  - `workflow`: the other non-`iterate-*` steps
+  - `iterate`: the other `iterate-*` steps
+  - `other flow`: the steps of the flow the task did not take, by `stepFlow`: PRD and TDD in an `rpi` task, design discussion in a `prd` task. Empty while the flow is not chosen.
+
+  Each item carries a hint (the step description) and the document it acts on, and every step in `completedSteps` gets a ✓: `create-*` with an existing document, a fully implemented outline or plan, `describe-pr` once `pr-description.md` exists.
+- **`nextReason(task)`**: why the next steps are suggested: `resume, 1/3 phases done` during an unfinished implementation, otherwise `after <lastStep>`, or `the task has only a ticket` / `the task has no documents yet`. The skill templates' suggestion notes repeat the step descriptions, so the picker doesn't show them.
+- **`filterMatch(items, query)`**: case-insensitive substring match, keeping list order. The renderer highlights the matched part (create-**plan**).
+- **`taskDetails(task)`**: label and value rows for an expanded task: the documents in workflow order (`research questions`, `research`, `design discussion`, `PRD`, `TDD`, `outline`, `plan`), the implementation progress on the document being implemented (`04-structure-outline-a.md · 1/3 phases done`), `PR`, then `other` files. The ticket is left out because its title heads the expansion.
 - **`taskSummary(task)`**: the task row detail. It shows the last step, the time since the last edit and the flow, e.g. `implement-outline 1/3 · 3h ago · rpi`.
 
 ## `index.ts`: the command and the component
@@ -55,17 +64,19 @@ In pi you run the skill as `/skill:rpi <step> <task-slug> <note>`, so you need t
 - **Task stage**:
   - `+ New task` is always the first row and is never filtered out.
   - Each task row shows the bold slug, the dim task summary (`taskSummary`).
+  - → on a task row expands it with the bold ticket title, then the `taskDetails` rows with dim, aligned labels.
   - Choosing `+ New task` skips the step stage and goes straight to the note stage, where the note is the task description and is required.
 - **Step stage**: the cursor starts on the first suggestion. Every step can be chosen.
-  - A row shows the step name, `next`, ✓ and the document file name.
-  - → on the hovered row expands it with the step description in a dim line beneath. Any other key, including moving the cursor, collapses it.
-- **Typing in a selector**: printable keys add to a query, and Backspace removes from it. The list filters by prefix and the cursor jumps to the first match. When nothing matches, Enter takes the typed text as a custom value, for example a slug or step that isn't in the list. There is no separate "custom" row.
+  - Each section starts with a dim header (`suggested next` in the warning color).
+  - A row shows the step name, ✓ and the document file name.
+  - → on the hovered row expands it with the step description and, for a `suggested next` step, its reason. Any other key, including moving the cursor, collapses it.
+- **Typing in a selector**: printable keys add to a query, and Backspace removes from it. The list filters by substring and the cursor jumps to the first match. When nothing matches, Enter takes the typed text as a custom value, for example a slug or step that isn't in the list. There is no separate "custom" row.
 - **Keys**:
 
   | Key | Action |
   | --- | --- |
   | ↑ / ↓ | Move |
-| → | Expand the hovered step row |
+  | → | Expand the hovered task or step row |
   | Enter | Choose the row, or submit at the note stage |
   | Shift+Tab | Back one stage. Earlier choices and the cursor position are kept. |
   | Tab | Forward again when a choice already exists |
@@ -74,7 +85,7 @@ In pi you run the skill as `/skill:rpi <step> <task-slug> <note>`, so you need t
 - **Preview line** under the list: `/rpi <step> <task> <note>`, in the same order as the string that gets sent.
   - Placeholders are dim.
   - Filled parts are plain text.
-  - The part being edited is shown in bold accent and updates live with the query or note text.
+  - The part being edited is shown in bold accent and updates live with the hovered row, the custom query or the note text.
   - A hint line follows, listing the keys.
   - The preview shows `/rpi` and the message sends `/skill:rpi`.
   - The order is step then task, as in the skill's `argument-hint` and workflow.md.
@@ -85,9 +96,9 @@ In pi you run the skill as `/skill:rpi <step> <task-slug> <note>`, so you need t
 2. Manual test in pi: `pi install <path to this repo>`, then `pi` in a project that has `.rpi/tasks/`. Check:
    - `/rpi` opens the picker
    - the newest task is on top
-   - the suggestion is highlighted
-   - → expands a step row with its description, and moving away collapses it
-   - typing `iter` filters the list and highlights the prefix
+   - the step list has `suggested next`, `workflow`, `iterate` and, in an `rpi` or `prd` task, `other flow` sections
+   - → expands a task row (title, files, progress) and a step row (description, reason), and moving away collapses it
+   - typing `plan` filters to the plan steps and highlights the match
    - Shift+Tab goes back
    - the preview fills in as you go
    - Enter sends `/skill:rpi …` and the skill loads
