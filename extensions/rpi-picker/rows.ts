@@ -13,21 +13,19 @@ export type StepItem = {
 
 /**
  * All steps for a task: its next steps first, then the rest in `STEPS` order, each tagged with the document it
- * acts on. The hint is the final-answer annotation for a suggestion that has one, otherwise the step description.
+ * acts on. The hint is the step description.
  */
 export function stepItems(task: Task): Array<StepItem> {
-	const next = nextSteps(task)
-	const suggested = next.map((s) => s.step)
+	const suggested = nextSteps(task).map((s) => s.step)
 	const completed = completedSteps(task)
 	return [...suggested, ...STEPS.filter((s) => !suggested.includes(s))].map((value) => {
 		const match = value.match(/^(create|iterate)-(.+)$/)
 		const file = match && isKind(match[2]) ? task.docs[match[2]] : undefined
-		const hint = next.find((s) => s.step === value)?.note ?? STEP_DESCRIPTIONS.get(value) ?? ""
 		return {
 			value,
 			suggested: suggested.includes(value),
 			done: completed.includes(value),
-			hint,
+			hint: STEP_DESCRIPTIONS.get(value) ?? "",
 			file,
 		}
 	})

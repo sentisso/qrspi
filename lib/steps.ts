@@ -2,31 +2,41 @@ import { newestKind } from "./tasks.ts"
 import type { Flow, Task } from "./tasks.ts"
 
 /** What each `iterate-<kind>` step updates. */
-const iterate = (doc: string) => `update the ${doc} with feedback, or finish it`
+const iterate = (doc: string) =>
+	`Update the ${doc} with your feedback, or finish it if it is incomplete.`
 
 /**
- * Every `/rpi` step with a one-line description, after the phase results in `references/workflow.md`.
+ * Every `/rpi` step with a one-sentence description, after the phase results in `references/workflow.md`.
  * Ordered as the workflow, then the `iterate-*` steps in the same order, since iterating is a correction rather
  * than a workflow stage. `scripts/steps.check.ts` keeps the keys equal to `skills/rpi/references/<step>/`.
  */
 export const STEP_DESCRIPTIONS = new Map(
 	Object.entries({
-		"create-research-questions": "questions about current behavior, with exact source pointers",
-		"create-research": "findings from live code and tests, without the ticket",
-		"create-design-discussion": "current state, desired state, options and resolved choices",
-		"create-prd": "product problem, success measure and approved solution",
-		"create-tech-design": "system design, then program design",
+		"create-research-questions":
+			"Write questions about the current behavior, with exact source pointers, so you can refine the scope before research.",
+		"create-research":
+			"Answer the research questions from the live code and tests, without reading the ticket, so the facts stay unbiased.",
+		"create-design-discussion":
+			"Describe the current and desired state, weigh the options and resolve every design question.",
+		"create-prd":
+			"Define the product problem, how success is measured and the solution you approve.",
+		"create-tech-design":
+			"Design the system first, then the program, each approved separately.",
 		"create-structure-outline":
-			"ordered vertical phases, each with a testable result and checks",
-		"create-plan": "code-level changes for each outline phase",
-		"setup-worktree": "isolated git worktree for the implementation",
-		"configure-workspaces": "generate the .rpi/workspace.json worktree configuration",
-		"implement-outline": "code, tests and a commit per outline phase",
-		"implement-plan": "code, tests and a commit per plan phase",
-		"implement-direct": "implement straight from the ticket",
-		"describe-pr": "pull request with description and optional walkthrough",
-		"ci-commit": "commit the changes made in this session",
-		"review-artifact-comments": "work through review comments on a task document",
+			"Split the work into ordered vertical phases, each with a testable result and checks.",
+		"create-plan":
+			"Spell out the code-level changes for each outline phase before implementing.",
+		"setup-worktree": "Create an isolated git worktree to implement the task in.",
+		"configure-workspaces": "Generate the .rpi/workspace.json file that configures worktrees.",
+		"implement-outline":
+			"Implement the outline phase by phase, with code, tests and a commit per phase.",
+		"implement-plan":
+			"Implement the plan phase by phase, with code, tests and a commit per phase.",
+		"implement-direct":
+			"Implement the task straight from the ticket, without research or design documents.",
+		"describe-pr": "Open a pull request with a description and an optional walkthrough.",
+		"ci-commit": "Commit the changes made in this session.",
+		"review-artifact-comments": "Work through the review comments left on a task document.",
 		"iterate-research-questions": iterate("research questions"),
 		"iterate-research": iterate("research"),
 		"iterate-design-discussion": iterate("design discussion"),
@@ -34,7 +44,8 @@ export const STEP_DESCRIPTIONS = new Map(
 		"iterate-tech-design": iterate("TDD"),
 		"iterate-structure-outline": iterate("structure outline"),
 		"iterate-plan": iterate("plan"),
-		"iterate-implementation": "fix bugs or apply follow-up changes after implementation",
+		"iterate-implementation":
+			"Fix bugs or apply follow-up changes, such as PR feedback, after implementation.",
 	}),
 )
 

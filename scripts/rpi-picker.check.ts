@@ -26,8 +26,11 @@ assert.deepEqual(
 	["create-plan", "setup-worktree", "implement-outline", "create-research-questions"],
 )
 assert.ok(items.slice(0, 3).every((i) => i.suggested) && !items[3].suggested)
-assert.equal(items[0].hint, "write code-level changes for each phase before implementing.")
-assert.equal(items[3].hint, "questions about current behavior, with exact source pointers")
+assert.equal(
+	items[0].hint,
+	"Spell out the code-level changes for each outline phase before implementing.",
+)
+assert.match(items[3].hint, /^Write questions about the current behavior/)
 assert.ok(items.every((i) => i.hint))
 const outlineRow = row(items, "create-structure-outline")
 assert.deepEqual([outlineRow.done, outlineRow.file], [true, "04-structure-outline-a.md"])

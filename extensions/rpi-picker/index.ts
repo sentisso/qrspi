@@ -22,6 +22,8 @@ class Picker implements Focusable {
 	private task?: Task
 	private isNew = false
 	private step?: string
+	/** Step row expanded with → ; any other key collapses it. */
+	private expanded?: string
 	private readonly query = new Input({ prompt: "" })
 	private readonly note = new Input({ prompt: "" })
 	private _focused = false
@@ -157,6 +159,12 @@ class Picker implements Focusable {
 
 	handleInput(data: string): void {
 		const input = this.stage === "note" ? this.note : this.query
+		const hovered =
+			this.stage === "step" && !this.custom() ? this.rows()[this.cursor] : undefined
+		this.expanded = matchesKey(data, Key.right) ? hovered?.value : undefined
+		if (this.expanded) {
+			return this.tui.requestRender()
+		}
 		if (matchesKey(data, Key.escape)) {
 			if (!input.getValue()) {
 				return this.done(undefined)
@@ -240,6 +248,9 @@ class Picker implements Focusable {
 					? t.bold(t.fg("accent", row.value.slice(0, q))) + row.value.slice(q)
 					: t.fg("accent", row.value)
 				lines.push(pointer + (selected ? t.bold(name) : name) + this.detail(row.item))
+				if (selected && row.item && "hint" in row.item && row.value === this.expanded) {
+					lines.push(t.fg("dim", `    ${row.item.hint}`))
+				}
 			}
 			if (this.custom()) {
 				lines.push(t.fg("dim", `  enter: use "${this.query.getValue().trim()}"`))
@@ -252,14 +263,14 @@ class Picker implements Focusable {
 			"",
 			t.fg(
 				"dim",
-				"↑↓ move · type to filter · enter select · shift+tab back · tab forward · esc clear/cancel",
+				"↑↓ move · → details · type to filter · enter select · shift+tab back · tab forward · esc clear/cancel",
 			),
 			border,
 		)
 		return lines.map((line) => truncateToWidth(line, width))
 	}
 
-	/** Trailing row detail: the task's last step, last edit and flow, or a step's tags, hint and target document. */
+	/** Trailing row detail: the task's last step, last edit and flow, or a step's tags and target document. */
 	private detail(item: Task | StepItem | undefined): string {
 		const t = this.theme
 		if (!item) {
@@ -271,7 +282,7 @@ class Picker implements Focusable {
 		const tags = [
 			item.suggested ? t.fg("warning", "next") : "",
 			item.done ? t.fg("success", "✓") : "",
-			t.fg("dim", [item.hint, item.file].filter(Boolean).join(" · ")),
+			item.file ? t.fg("dim", item.file) : "",
 		]
 		return tags.some(Boolean) ? `  ${tags.filter(Boolean).join(" ")}` : ""
 	}

@@ -29,7 +29,7 @@ In pi you run the skill as `/skill:rpi <step> <task-slug> <note>`, so you need t
 
 ## `lib/steps.ts`
 
-- **`STEP_DESCRIPTIONS`** / **`STEPS`**: every step with a one-line description written after workflow.md's phase results; `STEPS` is its key list: the workflow in order, then all `iterate-*` steps in the same order. Iterating is a correction, not a workflow stage. `scripts/steps.check.ts` asserts that it equals the `skills/rpi/references/*/process.md` directories, so an upstream re-port that adds a step fails the check.
+- **`STEP_DESCRIPTIONS`** / **`STEPS`**: every step with a one-sentence description written after workflow.md's phase results; `STEPS` is its key list: the workflow in order, then all `iterate-*` steps in the same order. Iterating is a correction, not a workflow stage. `scripts/steps.check.ts` asserts that it equals the `skills/rpi/references/*/process.md` directories, so an upstream re-port that adds a step fails the check.
 - **`nextSteps(task)`**: the suggestions the skill prints at the end of the task's `lastStep`, mirrored by hand from the `*final_answer*.md` templates (their outside-a-worktree variants) and the oneshot start in `SKILL.md`. Each suggestion keeps the template's annotation, e.g. `create-plan`: "write code-level changes for each phase before implementing." After research with no flow chosen yet, both `create-design-discussion` and `create-prd` are suggested. Two cases no template covers: during an unfinished implementation the suggestion is to resume it, and after `describe-pr` it is `iterate-implementation` for PR feedback.
 - **`lastStep(task)`**: the latest step the files show was run:
   - `describe-pr` once a PR is described
@@ -41,7 +41,7 @@ In pi you run the skill as `/skill:rpi <step> <task-slug> <note>`, so you need t
 
 ## `extensions/rpi-picker/rows.ts`
 
-- **`stepItems(task)`**: the task's `nextSteps` first, marked `next`, then every other step in `STEPS` order. Each row shows a dim hint: the template annotation for a suggestion that has one, otherwise the step description. Each row is tagged with the document it acts on, and every step in `completedSteps` gets a ✓: `create-*` with an existing document, a fully implemented outline or plan, `describe-pr` once `pr-description.md` exists.
+- **`stepItems(task)`**: the task's `nextSteps` first, marked `next`, then every other step in `STEPS` order. Each item carries a hint (the step description) and the document it acts on, and every step in `completedSteps` gets a ✓: `create-*` with an existing document, a fully implemented outline or plan, `describe-pr` once `pr-description.md` exists.
 - **`filterPrefix(items, query)`**: case-insensitive `startsWith`. The renderer highlights the first `query.length` characters (**iter**ate-outline).
 - **`taskSummary(task)`**: the task row detail. It shows the last step, the time since the last edit and the flow, e.g. `implement-outline 1/3 · 3h ago · rpi`.
 
@@ -57,12 +57,15 @@ In pi you run the skill as `/skill:rpi <step> <task-slug> <note>`, so you need t
   - Each task row shows the bold slug, the dim task summary (`taskSummary`).
   - Choosing `+ New task` skips the step stage and goes straight to the note stage, where the note is the task description and is required.
 - **Step stage**: the cursor starts on the first suggestion. Every step can be chosen.
+  - A row shows the step name, `next`, ✓ and the document file name.
+  - → on the hovered row expands it with the step description in a dim line beneath. Any other key, including moving the cursor, collapses it.
 - **Typing in a selector**: printable keys add to a query, and Backspace removes from it. The list filters by prefix and the cursor jumps to the first match. When nothing matches, Enter takes the typed text as a custom value, for example a slug or step that isn't in the list. There is no separate "custom" row.
 - **Keys**:
 
   | Key | Action |
   | --- | --- |
   | ↑ / ↓ | Move |
+| → | Expand the hovered step row |
   | Enter | Choose the row, or submit at the note stage |
   | Shift+Tab | Back one stage. Earlier choices and the cursor position are kept. |
   | Tab | Forward again when a choice already exists |
@@ -83,6 +86,7 @@ In pi you run the skill as `/skill:rpi <step> <task-slug> <note>`, so you need t
    - `/rpi` opens the picker
    - the newest task is on top
    - the suggestion is highlighted
+   - → expands a step row with its description, and moving away collapses it
    - typing `iter` filters the list and highlights the prefix
    - Shift+Tab goes back
    - the preview fills in as you go
