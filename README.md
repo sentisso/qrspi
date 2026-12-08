@@ -37,7 +37,7 @@ pi install /path/to/qrspi
 
 ## Usage
 
-Start a task with a description. The skill asks which flow to use. It then writes the research questions, or for a small `oneshot` task it offers a worktree or implementation straight from the ticket:
+Start a task with a description or a ticket link. The skill fetches linked tickets (Azure DevOps, Jira, GitHub, ...) for `ticket.md`, then asks which flow to use. It then writes the research questions, or for a small `oneshot` task it offers a worktree or implementation straight from the ticket:
 
 ```text
 /rpi add retry limits to the webhook sender

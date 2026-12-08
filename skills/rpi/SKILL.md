@@ -55,13 +55,7 @@ If `git check-ignore -q .rpi/tasks` fails, append `/.rpi/tasks/` to `.git/info/e
 
 Write `ticket.md` only when the user starts a task with a task description: no requested step, or `create-research-questions`. Keep an existing `ticket.md` or `task.md`. Never write `ticket.md` during research, so the research stays objective about the current codebase.
 
-Write the user's task description verbatim under a heading with the task name:
-
-```markdown
-# <Task name>
-
-<Task description, verbatim>
-```
+When starting a task, read `${CLAUDE_SKILL_DIR}/references/write-ticket.md` before asking for the flow, and follow it to fetch linked tickets and write `ticket.md`.
 
 ## Start a Oneshot Task
 
